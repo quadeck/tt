@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оформление заказа - PRIN</title>
+    <link rel="stylesheet" href="/static/styles/css.css">
+</head>
+<body>
+    <nav class="navbar-hh">
+        <div class="nav-left-hh">
+            <img src="/static/img/Union (1).svg" alt="Логотип" class="logo"/>
+            <span class="company-name">Heading</span>
+        </div>
+
+        <div class="nav-center-hh">
+            <a href="/#catalog">Каталог</a>
+            <a href="/#delivery">Доставка</a>
+            <a href="/#contacts">Контакты</a>
+        </div>
+
+        <div class="nav-right-hh">
+            <div class="auth-buttons">
+                <a href="/profile" class="profile-link">Профиль</a>
+                <a href="/logout" class="logout-link">Выйти</a>
+                <a href="/cart" class="cart-link">
+                    <img src="/static/img/cart.svg" alt="Корзина">
+                    <span class="cart-count" id="cartCount">0</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="checkout-container">
+        <h1>Оформление заказа</h1>
+
+        <div class="checkout-content">
+            <div class="order-summary">
+                <h2>Ваш заказ</h2>
+                <div class="order-items">
+                    {% for item in cart_items %}
+                    <div class="order-item">
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-quantity">× {{ item.quantity }}</span>
+                        <span class="item-price">{{ "%.2f"|format(item.price * item.quantity) }} ₽</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="order-total">
+                    <strong>Итого: {{ "%.2f"|format(total) }} ₽</strong>
+                </div>
+            </div>
+
+            <div class="payment-form-container">
+                <h2>Данные для оплаты</h2>
+                <form method="POST" class="payment-form" id="paymentForm">
+                    <div class="form-group">
+                        <label for="card_holder">Имя владельца карты</label>
+                        <input type="text" id="card_holder" name="card_holder"
+                               placeholder="IVAN IVANOV" required
+                               pattern="[A-Z\s]+" title="Только латинские буквы в верхнем регистре">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="card_number">Номер карты</label>
+                        <input type="text" id="card_number" name="card_number"
+                               placeholder="1234 5678 9012 3456" required
+                               maxlength="19" pattern="[\d\s]{13,19}">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="card_expiry">Срок действия</label>
+                            <input type="text" id="card_expiry" name="card_expiry"
+                                   placeholder="MM/YY" required
+                                   maxlength="5" pattern="\d{2}/\d{2}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="card_cvv">CVV</label>
+                            <input type="text" id="card_cvv" name="card_cvv"
+                                   placeholder="123" required
+                                   maxlength="3" pattern="\d{3}">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="/cart" class="back-to-cart-btn">← Вернуться в корзину</a>
+                        <button type="submit" class="confirm-order-btn">Подтвердить заказ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('card_number').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+            let formattedValue = '';
+
+            for (let i = 0; i < value.length; i++) {
+                if (i > 0 && i % 4 === 0) {
+                    formattedValue += ' ';
+                }
+                formattedValue += value[i];
+            }
+
+            e.target.value = formattedValue;
+        });
+
+        document.getElementById('card_expiry').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/[^0-9]/g, '');
+            if (value.length >= 2) {
+                value = value.substring(0, 2) + '/' + value.substring(2, 4);
+            }
+            e.target.value = value;
+        });
+
+        // Валидация формы
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            const cardNumber = document.getElementById('card_number').value.replace(/\s/g, '');
+            const cardExpiry = document.getElementById('card_expiry').value;
+            const cardCVV = document.getElementById('card_cvv').value;
+
+            if (cardNumber.length !== 16) {
+                e.preventDefault();
+                alert('Номер карты должен содержать 16 цифр');
+                return false;
+            }
+
+            if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) {
+                e.preventDefault();
+                alert('Неверный формат срока действия карты');
+                return false;
+            }
+
+            if (cardCVV.length !== 3) {
+                e.preventDefault();
+                alert('CVV код должен содержать 3 цифры');
+                return false;
+            }
+        });
+
+        async function updateCartCount() {
+            try {
+                const response = await fetch('/api/cart_count');
+                const data = await response.json();
+                const cartCount = document.getElementById('cartCount');
+                if (cartCount) {
+                    cartCount.textContent = data.count;
+                }
+            } catch (error) {
+                console.error('Ошибка при обновлении счетчика корзины:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateCartCount);
+    </script>
+</body>
+</html>

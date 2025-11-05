@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вязаные игрушки на заказ</title>
+    <link rel="stylesheet" href="/static/styles/css.css" type="text/css">
+</head>
+<body>
+<nav class="navbar-hh">
+    <div class="nav-left-hh">
+        <img src="/static/img/Union (1).svg" alt="Логотип" class="logo"/>
+        <span class="company-name">Heading</span>
+    </div>
+
+    <div class="nav-center-hh">
+        <a href="#catalog">Каталог</a>
+        <a href="#delivery">Доставка</a>
+        <a href="#contacts">Контакты</a>
+    </div>
+
+    <div class="nav-right-hh">
+        <div class="social-icons">
+            <img src="/static/img/vk.svg" alt="VK"/>
+            <img src="/static/img/Inst.svg" alt="Instagram"/>
+            <img src="/static/img/TT.svg" alt="TikTok"/>
+        </div>
+
+        <div class="auth-buttons">
+            {% if current_user.is_authenticated %}
+                <a href="/profile" class="profile-link">Профиль</a>
+                <a href="/logout" class="logout-link">Выйти</a>
+                <a href="/cart" class="cart-link">
+                    <img src="/static/img/cart.svg" alt="Корзина">
+                    <span class="cart-count" id="cartCount">
+                        {% if current_user.is_authenticated %}
+                        {% endif %}
+                    </span>
+                </a>
+            {% else %}
+                <button class="auth-btn" onclick="openModal('loginModal')">Войти</button>
+                <button class="auth-btn" onclick="openModal('signupModal')">Зарегистрироваться</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="burger" id="burger">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <button class="close-menu" id="closeMenu">✕ Закрыть</button>
+        <a href="#catalog">Каталог</a>
+        <a href="#delivery">Доставка</a>
+        <a href="#contacts">Контакты</a>
+        {% if current_user.is_authenticated %}
+            <a href="/profile">Профиль</a>
+            <a href="/cart">Корзина</a>
+            <a href="/logout">Выйти</a>
+        {% else %}
+            <a href="#" onclick="openModal('loginModal')">Войти</a>
+            <a href="#" onclick="openModal('signupModal')">Зарегистрироваться</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div id="loginModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('loginModal')">&times;</span>
+        <h2>Войти</h2>
+        <form action="/login" method="post" autocomplete="on">
+            <input type="text" id="username" name="username" placeholder="Введите логин" required autocomplete="on">
+            <br>
+            <input type="password" id="password" name="password" placeholder="Введите пароль" required autocomplete="on">
+            <br>
+            <button type="submit">Войти</button>
+        </form>
+    </div>
+</div>
+
+<div id="signupModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('signupModal')">&times;</span>
+        <h2>Зарегистрироваться</h2>
+        <form action="/signup" method="post" autocomplete="on">
+            <input type="text" id="new_username" name="username" placeholder="Введите логин" required autocomplete="on">
+            <br>
+            <input type="password" id="new_password" name="password" placeholder="Введите пароль" required autocomplete="on">
+            <br>
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+    </div>
+</div>
+
+<section class="hero">
+    <div class="hero-overlay">
+        <h1>Вязаные игрушки на заказ</h1>
+        <button class="scroll-down" id="scrollDown">
+            <img src="/static/img/Vector.svg" alt="Scroll down"/>
+        </button>
+    </div>
+</section>
+
+<section class="catalog-content" id="mainContent">
+    <h2 class="catalog-title">Каталог</h2>
+    <div class="catalog-grid">
+        {% if products %}
+            {% for product in products %}
+            <div class="product-card">
+                <div class="product-image">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 5px;">
+                    {% else %}
+                        <div style="width: 100%; height: 100%; background-color: #ccc; border-radius: 5px; display: flex; align-items: center; justify-content: center;">
+                            <span style="color: #666;">Нет изображения</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <h3 class="product-name">{{ product.name }}</h3>
+                <p class="product-description">
+                    {{ product.description }}
+                </p>
+                <div class="product-footer">
+                    {% if current_user.is_authenticated %}
+                        <form method="POST" action="/add_to_cart/{{ product.id }}" style="display: inline;">
+                            <button type="submit" class="buy-button">В корзину</button>
+                        </form>
+                    {% else %}
+                        <button class="buy-button" onclick="openModal('loginModal')">В корзину</button>
+                    {% endif %}
+                    <span class="price">{{ "%.0f"|format(product.price) }} р.</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-products">
+                <p>Товары временно отсутствуют</p>
+            </div>
+        {% endif %}
+    </div>
+    <div class="show-more-container">
+        <button class="show-more-button">Показать ещё...</button>
+    </div>
+</section>
+
+<section class="delivery-info">
+    <div class="delivery-line"></div>
+    <h2 class="delivery-title">Доставка</h2>
+    <div class="delivery-row">
+        <div class="delivery-step">
+            <div class="step-icon">
+                <img src="/static/img/Bear.svg" alt="Выбор игрушки">
+            </div>
+            <h3>Выбор игрушки</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+        </div>
+        <div class="delivery-arrow">
+            <img src="/static/img/Vector (3).svg" alt="→">
+        </div>
+        <div class="delivery-step">
+            <div class="step-icon">
+                <img src="/static/img/clipboard.svg" alt="Оформление заказа">
+            </div>
+            <h3>Оформление заказа</h3>
+            <p>Lorem ipsum dolor sit amet.</p>
+        </div>
+        <div class="delivery-arrow">
+            <img src="/static/img/Vector (3).svg" alt="→">
+        </div>
+        <div class="delivery-step">
+            <div class="step-icon">
+                <img src="/static/img/Clock.svg" alt="Ожидание изготовления">
+            </div>
+            <h3>Ожидание изготовления</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Enim purus nec accumsan feugiat eu, quam massa.</p>
+        </div>
+    </div>
+    <div class="delivery-row">
+        <div class="delivery-step">
+            <div class="step-icon">
+                <img src="/static/img/Payment.svg" alt="Оплата">
+            </div>
+            <h3>Оплата</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Massa sit neque phasellus tempus gravida posuere varius.</p>
+        </div>
+        <div class="delivery-arrow">
+            <img src="/static/img/Vector (3).svg" alt="→">
+        </div>
+        <div class="delivery-step">
+            <div class="step-icon">
+                <img src="/static/img/Truck.svg" alt="Доставка">
+            </div>
+            <h3>Доставка</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Erim pellentesque ut posuere sem ut.</p>
+        </div>
+    </div>
+    <div class="delivery-line"></div>
+</section>
+<section>
+    <h2 class="catalog-title">Контакты</h2>
+    <br>
+    <h3 class="dds">Главный мастер</h3>
+    <div class="grafik">
+        <a>График работы 10:00 - 20:00 с Понедельника по Пятницу</a>
+        <br>
+        <a>Instagram: @instagram</a>
+        <br>
+        <a>Электронная почта:</a><a class="mail">mail@mail.mail</a>
+    </div>
+</section>
+
+<section class="footermain">
+    <img src="/static/img/Bear.svg" alt="медведь">
+    <h3 class="catalog-title">Heading - Мир мягких игрушек</h3>
+    <div class="hhg">
+    <button>Главная</button>
+    <button>Каталог</button>
+    <button>Доставка</button>
+    <button>Контакты</button>
+    </div>
+    <div class="niz">
+    <a>© 2022 Pozdeev</a>
+    <br>
+    <a class="mail">test@gmail.com</a>
+    </div>
+</section>
+<script>
+function openModal(modalId) {
+    document.getElementById(modalId).style.display = "block";
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = "none";
+}
+
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.style.display = "none";
+    }
+}
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeModal('loginModal');
+        closeModal('signupModal');
+    }
+});
+
+const burger = document.getElementById('burger');
+const mobileMenu = document.getElementById('mobileMenu');
+const closeMenu = document.getElementById('closeMenu');
+
+if (burger && mobileMenu && closeMenu) {
+    burger.addEventListener('click', () => {
+        mobileMenu.classList.toggle('active');
+    });
+
+    closeMenu.addEventListener('click', () => {
+        mobileMenu.classList.remove('active');
+    });
+}
+
+const scrollDown = document.getElementById('scrollDown');
+if (scrollDown) {
+    scrollDown.addEventListener('click', () => {
+        window.scrollTo({
+            top: document.getElementById('mainContent').offsetTop,
+            behavior: 'smooth'
+        });
+    });
+}
+
+async function updateCartCount() {
+    try {
+        const response = await fetch('/api/cart_count');
+        const data = await response.json();
+        const cartCount = document.getElementById('cartCount');
+        if (cartCount) {
+            cartCount.textContent = data.count;
+        }
+    } catch (error) {
+        console.error('Ошибка при обновлении счетчика корзины:', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    updateCartCount();
+
+    const addToCartForms = document.querySelectorAll('form[action^="/add_to_cart/"]');
+    addToCartForms.forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams(new FormData(this))
+                });
+
+                if (response.ok) {
+                    await updateCartCount();
+                    alert('Товар добавлен в корзину!');
+                    this.submit();
+                }
+            } catch (error) {
+                console.error('Ошибка при добавлении в корзину:', error);
+            }
+        });
+    });
+});
+</script>
+</body>
+</html>
